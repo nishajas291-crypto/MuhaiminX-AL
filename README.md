@@ -1,4 +1,4 @@
-# MuhaiminX
+# MuhaiminX - Secure Invoice Intelligence
 
 Dual-layer enterprise AI safety agent protecting B2B finance workflows with maximum security and minimal false positives.
 
@@ -96,6 +96,8 @@ Demo MFA accounts:
 - **Finance**: `finance@muhaiminx.io` / `FinPass!2026`
 - **Compliance**: `compliance@muhaiminx.io` / `CmpPass!2026`
 - **Admin**: `admin@muhaiminx.io` / `AdmPass!2026`
+  
+- > Demo accounts only - change in production
 
 ### How to Run Cloud Stack (Docker Compose)
 
