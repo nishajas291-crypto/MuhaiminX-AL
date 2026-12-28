@@ -1,0 +1,21 @@
+# Render Blueprint for one-click FREE public deployment of MuhaiminX
+# Serves Backend API (/docs), Web Dashboard (/), and Mobile CFO PWA (/mobile/) on one HTTPS link.
+services:
+  - type: web
+    name: muhaiminx
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: MUHAIMINX_DB_PATH
+        value: /app/data/muhaiminx.db
+      - key: MUHAIMINX_UPLOADS_DIR
+        value: /app/data/uploads
+      - key: MUHAIMINX_SIGNING_SECRET
+        generateValue: true
+      - key: MUHAIMINX_CFO_SECRET
+        generateValue: true
+      - key: MUHAIMINX_JWT_SECRET
+        generateValue: true

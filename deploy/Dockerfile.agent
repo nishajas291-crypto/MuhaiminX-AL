@@ -1,0 +1,18 @@
+FROM python:3.13-slim
+
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+RUN addgroup --system sentinel && adduser --system --ingroup sentinel sentinel
+
+COPY pyproject.toml ./
+COPY muhaiminx ./muhaiminx
+
+USER sentinel
+
+# Isolated zero-trust AI safety worker verifying core policy integrity on startup
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+  CMD python -c "from muhaiminx import MuhaiminXAgent; MuhaiminXAgent(); print('ok')"
+
+CMD ["python", "-m", "muhaiminx", "demo"]

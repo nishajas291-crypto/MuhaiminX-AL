@@ -1,0 +1,112 @@
+services:
+  gateway:
+    image: nginx:1.27-alpine
+    container_name: muhaiminx-gateway
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/gateway.conf:/etc/nginx/conf.d/default.conf:ro
+      - ../web:/usr/share/nginx/html/web:ro
+      - ../mobile:/usr/share/nginx/html/mobile:ro
+    depends_on:
+      - backend-api
+    networks:
+      - edge
+      - internal
+
+  backend-api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    container_name: muhaiminx-backend-api
+    environment:
+      MUHAIMINX_DB_PATH: /data/muhaiminx.db
+      MUHAIMINX_UPLOADS_DIR: /data/uploads
+      MUHAIMINX_SIGNING_SECRET: ${MUHAIMINX_SIGNING_SECRET:-change-me-in-prod-hmac}
+      MUHAIMINX_CFO_SECRET: ${MUHAIMINX_CFO_SECRET:-change-me-in-prod-cfo}
+      MUHAIMINX_JWT_SECRET: ${MUHAIMINX_JWT_SECRET:-change-me-in-prod-jwt}
+      DATABASE_URL: postgresql://muhaiminx:${POSTGRES_PASSWORD:-change-me-db}@postgres-primary:5432/muhaiminx
+    volumes:
+      - api_data:/data
+    depends_on:
+      - postgres-primary
+      - ai-agent
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - internal
+      - data
+
+  ai-agent:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.agent
+    container_name: muhaiminx-ai-agent
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - internal
+
+  postgres-primary:
+    image: postgres:16-alpine
+    container_name: muhaiminx-postgres-primary
+    environment:
+      POSTGRES_DB: muhaiminx
+      POSTGRES_USER: muhaiminx
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-db}
+    volumes:
+      - pg_primary:/var/lib/postgresql/data
+      - ./postgres_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    networks:
+      - data
+
+  postgres-replica:
+    image: postgres:16-alpine
+    container_name: muhaiminx-postgres-replica
+    environment:
+      POSTGRES_DB: muhaiminx
+      POSTGRES_USER: muhaiminx
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-db}
+    depends_on:
+      - postgres-primary
+    volumes:
+      - pg_replica:/var/lib/postgresql/data
+    networks:
+      - data
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: muhaiminx-prometheus
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+      - "9090:9090"
+    networks:
+      - internal
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: muhaiminx-grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    networks:
+      - internal
+
+networks:
+  edge: {}
+  internal:
+    internal: true
+  data:
+    internal: true
+
+volumes:
+  api_data: {}
+  pg_primary: {}
+  pg_replica: {}

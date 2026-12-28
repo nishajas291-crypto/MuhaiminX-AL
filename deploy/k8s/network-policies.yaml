@@ -1,0 +1,67 @@
+# Zero-Trust Kubernetes NetworkPolicies for MuhaiminX
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: muhaiminx
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-gateway-to-backend-api
+  namespace: muhaiminx
+spec:
+  podSelector:
+    matchLabels:
+      app: muhaiminx-backend-api
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: api-gateway
+      ports:
+        - protocol: TCP
+          port: 8000
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: muhaiminx-ai-agent
+      ports:
+        - protocol: TCP
+          port: 9000
+    - to:
+        - podSelector:
+            matchLabels:
+              app: postgres-ha
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: isolate-postgres-ha
+  namespace: muhaiminx
+spec:
+  podSelector:
+    matchLabels:
+      app: postgres-ha
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: muhaiminx-backend-api
+      ports:
+        - protocol: TCP
+          port: 5432

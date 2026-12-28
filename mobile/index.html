@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0ea5e9" />
+  <link rel="manifest" href="/mobile/manifest.json" />
+  <title>MuhaiminX — CFO Mobile App</title>
+  <link rel="stylesheet" href="/mobile/mobile.css" />
+</head>
+<body>
+  <div class="phone-frame">
+    <!-- Top App Bar -->
+    <header class="m-header">
+      <div class="m-brand">
+        <span class="m-mark">MX</span>
+        <div>
+          <div class="m-title" id="m-screen-title">Login (MFA)</div>
+          <div class="m-sub" id="m-net-status"><span class="dot ok"></span> Online · Secure Vault</div>
+        </div>
+      </div>
+      <div class="m-header-actions">
+        <button class="m-icon-btn" id="m-push-btn" title="Enable Push Notifications">🔔</button>
+        <button class="m-icon-btn" id="m-sync-btn" title="Sync Offline Queue">↻</button>
+      </div>
+    </header>
+
+    <div id="m-alert-banner" class="m-banner hidden"></div>
+
+    <main class="m-body">
+      <!-- SCREEN 1: LOGIN (MFA) -->
+      <section class="m-screen active" id="screen-login">
+        <div class="m-card">
+          <h2>CFO Secure Sign-In</h2>
+          <p class="muted">Multi-factor authentication protects payout signing keys.</p>
+          <form id="m-login-form" class="m-stack">
+            <label>Work Email
+              <input type="email" id="m-email" value="cfo@muhaiminx.io" required />
+            </label>
+            <label>Password
+              <input type="password" id="m-password" value="CfoPass!2026" required />
+            </label>
+            <button type="submit" class="m-btn m-btn-primary">Verify Credentials</button>
+          </form>
+
+          <form id="m-mfa-form" class="m-stack hidden">
+            <div class="m-pill-info" id="m-mfa-hint"></div>
+            <label>6-Digit Authenticator Code
+              <input type="text" id="m-mfa-code" maxlength="6" inputmode="numeric" placeholder="000000" required />
+            </label>
+            <button type="submit" class="m-btn m-btn-primary">Unlock CFO Vault</button>
+          </form>
+        </div>
+
+        <div class="m-card">
+          <h3>Offline-Safe Status</h3>
+          <p class="muted">Signed decisions queue securely in encrypted local storage if connectivity drops and auto-sync when online.</p>
+          <div class="m-kv"><span>Queued Offline Decisions:</span><strong id="m-offline-count">0</strong></div>
+          <div class="m-kv"><span>Stored Signatures:</span><strong id="m-vault-count">0</strong></div>
+        </div>
+      </section>
+
+      <!-- SCREEN 2: PENDING APPROVALS -->
+      <section class="m-screen" id="screen-pending">
+        <div class="m-section-head">
+          <h2>Pending Approvals</h2>
+          <span class="m-badge warn" id="m-pending-badge">0</span>
+        </div>
+        <div id="m-pending-list" class="m-stack"></div>
+      </section>
+
+      <!-- SCREEN 3: INVOICE DETAILS -->
+      <section class="m-screen" id="screen-details">
+        <div class="m-card" id="m-invoice-detail-card">
+          <h2>Invoice Details</h2>
+          <p class="muted">Select an invoice from Pending Approvals to view full details.</p>
+        </div>
+        <div class="m-btn-row">
+          <button class="m-btn m-btn-secondary" data-go="signals">Inspect Signals →</button>
+          <button class="m-btn m-btn-primary" data-go="decision">Approve / Reject →</button>
+        </div>
+      </section>
+
+      <!-- SCREEN 4: ANOMALY SIGNALS -->
+      <section class="m-screen" id="screen-signals">
+        <div class="m-card" id="m-signals-card">
+          <h2>Anomaly Signals</h2>
+          <p class="muted">Select an invoice to inspect CryptaSentinel &amp; MuhayminLock signals.</p>
+        </div>
+        <button class="m-btn m-btn-primary" data-go="decision">Proceed to Decision</button>
+      </section>
+
+      <!-- SCREEN 5: APPROVE / REJECT -->
+      <section class="m-screen" id="screen-decision">
+        <div class="m-card" id="m-decision-card">
+          <h2>Executive Decision</h2>
+          <p class="muted" id="m-decision-summary">Select an invoice first.</p>
+          <label>Decision Notes (Optional)
+            <textarea id="m-decision-notes" rows="3" placeholder="Reviewed vendor risk and PO documentation."></textarea>
+          </label>
+          <div class="m-btn-row" style="margin-top:12px">
+            <button class="m-btn m-btn-ok" id="m-choose-approve">✓ Approve</button>
+            <button class="m-btn m-btn-danger" id="m-choose-reject">✕ Reject</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 6: DIGITAL SIGNATURE -->
+      <section class="m-screen" id="screen-signature">
+        <div class="m-card">
+          <h2>Digital Signature</h2>
+          <p class="muted" id="m-sig-subtitle">Sign to cryptographically authorize your decision.</p>
+          <canvas id="m-sig-canvas" class="sig-canvas" width="340" height="140"></canvas>
+          <div class="m-btn-row" style="margin:8px 0">
+            <button class="m-btn m-btn-secondary" id="m-sig-clear" type="button">Clear Pad</button>
+            <button class="m-btn m-btn-secondary" id="m-sig-generate" type="button">Compute HMAC</button>
+          </div>
+          <label>Cryptographic Signature (HMAC-SHA256)
+            <input type="text" id="m-sig-value" readonly placeholder="Tap 'Compute HMAC' or submit" />
+          </label>
+          <div id="m-sig-decision-row" class="hidden" style="margin-top:12px">
+            <div class="muted" style="margin-bottom:6px">Select Decision for Signed Invoice:</div>
+            <div class="m-btn-row">
+              <button class="m-btn m-btn-ok" id="m-sig-approve-btn" type="button">✓ Approve</button>
+              <button class="m-btn m-btn-danger" id="m-sig-reject-btn" type="button">✕ Reject</button>
+            </div>
+            <div class="m-pill-info" id="m-sig-selected-decision" style="margin-top:8px">Selected: APPROVED</div>
+          </div>
+          <button class="m-btn m-btn-primary" id="m-sig-submit" type="button" style="margin-top:12px">Submit Signed Decision</button>
+          <div id="m-sig-status" class="m-pill-info hidden" style="margin-top:10px"></div>
+        </div>
+      </section>
+
+      <!-- SCREEN 7: AUDIT TRAIL VIEWER -->
+      <section class="m-screen" id="screen-audit">
+        <div class="m-card">
+          <div class="m-section-head">
+            <h3>Audit Trail Viewer</h3>
+            <button class="m-btn m-btn-secondary m-btn-xs" id="m-verify-btn">Verify</button>
+          </div>
+          <div id="m-audit-integrity" class="m-pill-info">Tap Verify to inspect database hash chains.</div>
+        </div>
+        <div id="m-audit-list" class="m-stack"></div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Navigation -->
+    <nav class="m-tabs">
+      <button class="m-tab active" data-screen="login"><span>🔐</span><small>MFA</small></button>
+      <button class="m-tab" data-screen="pending"><span>📋</span><small>Pending</small></button>
+      <button class="m-tab" data-screen="details"><span>📄</span><small>Invoice</small></button>
+      <button class="m-tab" data-screen="signals"><span>⚡</span><small>Signals</small></button>
+      <button class="m-tab" data-screen="signature"><span>✍</span><small>Sign</small></button>
+      <button class="m-tab" data-screen="audit"><span>⛓</span><small>Audit</small></button>
+    </nav>
+  </div>
+
+  <script src="/mobile/mobile.js"></script>
+</body>
+</html>

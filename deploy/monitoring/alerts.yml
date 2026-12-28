@@ -1,0 +1,29 @@
+groups:
+  - name: muhaiminx_security_alerts
+    rules:
+      - alert: MuhaiminXHashChainBroken
+        expr: muhaiminx_chain_intact == 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Audit hash chain integrity broken (WIPED_0x000000)"
+          description: "MuhaiminX detected a break in the immutable audit ledger hash chain."
+
+      - alert: MuhaiminXTamperEventsDetected
+        expr: increase(muhaiminx_tamper_events_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Log tampering detected"
+          description: "One or more immutable database logs triggered a WIPED_0x000000 tamper event."
+
+      - alert: MuhaiminXHardLockSpike
+        expr: muhaiminx_invoices_by_status{status="HARD_LOCK"} >= 3
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Elevated HARD_LOCK count"
+          description: "Multiple incoming invoices triggered HARD_LOCK multi-signal detection."

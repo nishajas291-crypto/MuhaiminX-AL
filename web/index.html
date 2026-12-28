@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MuhaiminX — Enterprise AI Safety Dashboard</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar / Mobile Drawer -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">MX</div>
+        <div>
+          <div class="brand-name">MuhaiminX</div>
+          <div class="brand-sub">Secure Invoice Intelligence</div>
+        </div>
+      </div>
+
+      <nav class="nav" id="main-nav">
+        <button class="nav-item active" data-view="analytics">
+          <span class="nav-icon">◈</span> Analytics Dashboard
+        </button>
+        <button class="nav-item" data-view="upload">
+          <span class="nav-icon">↑</span> Invoice Upload
+        </button>
+        <button class="nav-item" data-view="anomalies">
+          <span class="nav-icon">⚡</span> Anomaly Viewer
+          <span class="badge-pill" id="live-count-badge">LIVE</span>
+        </button>
+        <button class="nav-item" data-view="approvals">
+          <span class="nav-icon">✓</span> Approval Workflow
+          <span class="badge-pill warn" id="pending-count-badge">0</span>
+        </button>
+        <button class="nav-item" data-view="vendors">
+          <span class="nav-icon">◎</span> Vendor Risk Profile
+        </button>
+        <button class="nav-item" data-view="roles">
+          <span class="nav-icon">⛨</span> User Roles &amp; Audit
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a class="mobile-link" href="/mobile/" target="_blank" rel="noopener">📱 Open CFO Mobile App</a>
+        <a class="mobile-link" href="/docs" target="_blank" rel="noopener">⌘ API Docs (OpenAPI)</a>
+        <div class="chain-status-card" id="sidebar-chain-card">
+          <span class="dot dot-ok" id="sidebar-chain-dot"></span>
+          <span id="sidebar-chain-text">Hash Chain Intact</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-label="Toggle Menu">☰</button>
+          <div>
+            <h1 class="page-title" id="page-title">Analytics Dashboard</h1>
+            <p class="page-sub" id="sse-status-text">
+              <span class="dot dot-ok" id="sse-dot"></span> Connecting real-time stream…
+            </p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <select id="role-switcher" class="select-compact" aria-label="Preview User Role">
+            <option value="CFO">Role: CFO</option>
+            <option value="Finance">Role: Finance</option>
+            <option value="Compliance">Role: Compliance</option>
+            <option value="Admin">Role: Admin</option>
+          </select>
+          <button class="btn-secondary btn-sm" id="login-modal-btn">Sign In (MFA)</button>
+          <button class="icon-btn" id="theme-toggle" aria-label="Toggle Dark/Light Mode" title="Toggle Theme">◐</button>
+        </div>
+      </header>
+
+      <div class="toast-container" id="toast-container"></div>
+
+      <main class="content">
+        <!-- VIEW 1: ANALYTICS DASHBOARD -->
+        <section class="view active" id="view-analytics">
+          <div class="kpi-grid" id="kpi-grid"></div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <h3>Real-Time Entropy Timeline</h3>
+                <span class="muted">Shannon bits/byte (threshold 4.9 / 5.6 safe)</span>
+              </div>
+              <div id="entropy-chart" class="chart-box"></div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <h3>Decision Status Distribution</h3>
+                <span class="muted">Multi-signal false-positive protection</span>
+              </div>
+              <div id="status-chart" class="chart-box"></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <h3>Anomaly Signals Breakdown</h3>
+                <span class="muted">Layer 1 &amp; Layer 2 triggers</span>
+              </div>
+              <div id="signals-chart" class="chart-box"></div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <h3>Recent Invoices</h3>
+                <button class="btn-ghost btn-sm" id="refresh-all-btn">↻ Refresh</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Invoice</th>
+                      <th>Vendor</th>
+                      <th>Amount</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="recent-invoices-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: INVOICE UPLOAD -->
+        <section class="view" id="view-upload">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <h3>Upload &amp; Inspect Invoice</h3>
+                <span class="muted">Routes through CryptaSentinel + MuhayminLock</span>
+              </div>
+
+              <div class="preset-bar">
+                <button class="chip-btn" data-preset="clean">Clean ($1.4k)</button>
+                <button class="chip-btn" data-preset="highvalue">High Value ($9.2k)</button>
+                <button class="chip-btn" data-preset="zerowidth">1 Signal (ZWSP)</button>
+                <button class="chip-btn" data-preset="attack">Multi-Signal Attack</button>
+                <button class="chip-btn" data-preset="aes">AES-256 Envelope</button>
+              </div>
+
+              <form id="upload-form" class="form-stack">
+                <label class="dropzone" id="dropzone">
+                  <input type="file" id="invoice-file" accept=".json,.txt,.csv,.xml,.pdf" hidden />
+                  <div class="dropzone-icon">⇪</div>
+                  <div id="dropzone-label">Drop invoice file (.json, .txt, .csv, .pdf) or click to browse</div>
+                </label>
+
+                <div class="form-row">
+                  <label>Invoice ID
+                    <input type="text" id="up-invoice-id" placeholder="Auto-generated if blank" />
+                  </label>
+                  <label>Vendor ID
+                    <input type="text" id="up-vendor-id" placeholder="e.g. VENDOR-AWS-001" />
+                  </label>
+                </div>
+                <div class="form-row">
+                  <label>Vendor Name
+                    <input type="text" id="up-vendor-name" placeholder="e.g. Amazon Web Services" />
+                  </label>
+                  <label>Amount (USD)
+                    <input type="number" step="0.01" id="up-amount" placeholder="1400.00" />
+                  </label>
+                </div>
+                <label>Payload (JSON or plain text)
+                  <textarea id="up-payload" rows="7" placeholder='{"invoice_id":"INV-2026-2001","vendor_id":"VENDOR-AWS-001","amount":1400}'></textarea>
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="up-auto-sign" checked />
+                  <span>Sign with trusted enterprise HMAC key (uncheck to test signature mismatch)</span>
+                </label>
+                <button type="submit" class="btn-primary">Upload &amp; Run MuhaiminX Analysis</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3>Strict MuhaiminX Decision JSON</h3>
+                <span class="badge-pill" id="upload-status-pill">WAITING</span>
+              </div>
+              <pre class="json-viewer" id="upload-result-json">{ "status": "Awaiting invoice submission…" }</pre>
+              <div id="upload-meta-summary" class="meta-summary"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: ANOMALY VIEWER -->
+        <section class="view" id="view-anomalies">
+          <div class="card">
+            <div class="card-head">
+              <h3>Immutable Anomaly Log Stream</h3>
+              <div class="inline-controls">
+                <input type="text" id="anomaly-filter" placeholder="Filter by invoice or signal…" class="input-compact" />
+                <button class="btn-secondary btn-sm" id="verify-chain-btn">Verify Hash Chain</button>
+              </div>
+            </div>
+            <div id="chain-verify-banner" class="alert-banner hidden"></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Seq</th>
+                    <th>Invoice ID</th>
+                    <th>Entropy</th>
+                    <th>Signals Detected</th>
+                    <th>Wipe Marker</th>
+                    <th>Entry Hash</th>
+                    <th>Timestamp</th>
+                  </tr>
+                </thead>
+                <tbody id="anomalies-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Invoice Deep-Dive Inspector</h3>
+              <span class="muted" id="inspector-subtitle">Click any row above to inspect receipts, logs &amp; approvals</span>
+            </div>
+            <pre class="json-viewer" id="invoice-inspector-json">{ "tip": "Select an anomaly row to view full audit trail." }</pre>
+          </div>
+        </section>
+
+        <!-- VIEW 4: APPROVAL WORKFLOW -->
+        <section class="view" id="view-approvals">
+          <div class="alert-banner info" id="role-permission-banner"></div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <h3>Pending CFO Approvals &amp; Locked Items</h3>
+                <span class="muted">STEP_UP_REVIEW &amp; HARD_LOCK queue</span>
+              </div>
+              <div id="pending-approvals-list" class="approval-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3>Immutable Approval Ledger</h3>
+                <span class="muted">Digitally signed CFO decisions</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Seq</th>
+                      <th>Invoice</th>
+                      <th>CFO</th>
+                      <th>Decision</th>
+                      <th>Signature</th>
+                      <th>Time</th>
+                    </tr>
+                  </thead>
+                  <tbody id="approvals-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: VENDOR RISK PROFILE -->
+        <section class="view" id="view-vendors">
+          <div class="card">
+            <div class="card-head">
+              <h3>Lookup Vendor Risk Profile</h3>
+              <div class="inline-controls">
+                <input type="text" id="vendor-lookup-input" placeholder="VENDOR-SHADOW-999" class="input-compact" />
+                <button class="btn-primary btn-sm" id="vendor-lookup-btn">Inspect Risk</button>
+              </div>
+            </div>
+            <div id="vendor-detail-box" class="vendor-detail"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Active Vendor Risk Leaderboard</h3>
+              <span class="muted">Click any vendor to load full risk breakdown</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Vendor ID</th>
+                    <th>Vendor Name</th>
+                    <th>Invoices</th>
+                    <th>Volume</th>
+                    <th>Reviews</th>
+                    <th>Hard Locks</th>
+                  </tr>
+                </thead>
+                <tbody id="vendors-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 6: USER ROLES & AUDIT -->
+        <section class="view" id="view-roles">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <h3>Enterprise RBAC Matrix</h3>
+                <span class="muted">Least-privilege access model</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Role</th>
+                      <th>Upload</th>
+                      <th>Analyze</th>
+                      <th>Approve Payout</th>
+                      <th>Audit Verify</th>
+                      <th>User Mgmt</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td><strong>CFO</strong></td><td>View</td><td>✓</td><td><strong>✓ (MFA + Sig)</strong></td><td>✓</td><td>View</td></tr>
+                    <tr><td><strong>Finance</strong></td><td>✓</td><td>✓</td><td>—</td><td>View</td><td>—</td></tr>
+                    <tr><td><strong>Compliance</strong></td><td>View</td><td>✓</td><td>—</td><td><strong>✓ (Full)</strong></td><td>View</td></tr>
+                    <tr><td><strong>Admin</strong></td><td>✓</td><td>✓</td><td>✓ (Break-glass)</td><td>✓</td><td><strong>✓</strong></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="demo-creds">
+                <strong>Seeded Demo Accounts (MFA enabled):</strong>
+                <ul>
+                  <li>CFO: <code>cfo@muhaiminx.io</code> / <code>CfoPass!2026</code></li>
+                  <li>Finance: <code>finance@muhaiminx.io</code> / <code>FinPass!2026</code></li>
+                  <li>Compliance: <code>compliance@muhaiminx.io</code> / <code>CmpPass!2026</code></li>
+                  <li>Admin: <code>admin@muhaiminx.io</code> / <code>AdmPass!2026</code></li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3>SHA-256 Tamper-Proof Receipts</h3>
+                <span class="muted">Immutable RECEIPTS chain</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Invoice</th>
+                      <th>SHA-256 Receipt</th>
+                      <th>Nonce</th>
+                      <th>Wipe</th>
+                    </tr>
+                  </thead>
+                  <tbody id="receipts-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Login + MFA Modal -->
+  <div class="modal-backdrop hidden" id="login-modal">
+    <div class="modal">
+      <div class="card-head">
+        <h3>Sign In with MFA</h3>
+        <button class="icon-btn" id="close-login-modal">✕</button>
+      </div>
+      <form id="login-form" class="form-stack">
+        <label>Email
+          <input type="email" id="login-email" value="cfo@muhaiminx.io" required />
+        </label>
+        <label>Password
+          <input type="password" id="login-password" value="CfoPass!2026" required />
+        </label>
+        <button type="submit" class="btn-primary">Continue to MFA</button>
+      </form>
+      <form id="mfa-form" class="form-stack hidden">
+        <div class="alert-banner info" id="mfa-hint"></div>
+        <label>6-Digit MFA Code
+          <input type="text" id="mfa-code" maxlength="6" placeholder="123456" required />
+        </label>
+        <button type="submit" class="btn-primary">Verify MFA &amp; Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
